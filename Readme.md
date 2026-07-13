@@ -1,27 +1,25 @@
 # WE_CV_Day_1: Intel Image Classification
 
-A professional-grade computer vision pipeline built for the **Intel Image Classification** dataset using transfer learning with modern CNN architectures.
+A professional-grade computer vision pipeline built for the **Intel Image Classification** dataset using transfer learning and modern convolutional neural networks.
 
-The project explores the iterative optimization of multiple deep learning models, benchmarks their performance, and deploys the best-performing network as a production-ready local web application.
+This project explores the complete deep learning workflow—from data preprocessing and architecture benchmarking to training optimization and deployment of the best-performing model as a production-ready local web application.
 
 **Dataset:** https://www.kaggle.com/datasets/puneet6060/intel-image-classification
 
 ---
 
-# 📖 Project Overview
+# 🏆 Final Model Performance
 
-This project covers the complete computer vision workflow:
+After benchmarking multiple transfer learning architectures, **ConvNeXt-Base** achieved the best overall performance and was selected for deployment.
 
-- Data preprocessing and augmentation
-- Transfer learning using pretrained CNNs
-- Model benchmarking
-- Hyperparameter optimization
-- Production checkpointing
-- Flask inference API
-- Responsive web frontend
-- End-to-end deployment
+| Metric | Result |
+|--------|-------:|
+| **Best Validation Loss** | **0.5304** |
+| **Peak Validation Accuracy** | **95.4%** |
+| **Training Epochs** | **11 (Early Stopping)** |
+| **Classes** | 6 Scene Categories |
 
-The classifier predicts one of six scene categories:
+The classifier predicts:
 
 - Buildings
 - Forest
@@ -32,99 +30,130 @@ The classifier predicts one of six scene categories:
 
 ---
 
+# 📖 Project Overview
+
+This repository covers the complete computer vision engineering lifecycle:
+
+- Data preprocessing
+- Advanced data augmentation
+- Transfer learning
+- CNN architecture benchmarking
+- Hyperparameter optimization
+- Mixed Precision (AMP)
+- OneCycle Learning Rate Scheduling
+- Early Stopping
+- Automatic checkpointing
+- Flask inference API
+- Interactive web interface
+- Production-ready deployment
+
+---
+
 # 🛠 Engineering Journey
 
 ## 1. Data Preprocessing & Augmentation
 
-To improve generalization and reduce overfitting, a stronger augmentation pipeline was implemented.
+To improve generalization and minimize overfitting, a stronger augmentation pipeline was implemented.
 
 ### Preprocessing
 
-- Resize images to training resolution
+- Image resizing
 - ImageNet normalization
 - Tensor conversion
 
-### Augmentations
+### Data Augmentation
 
 - `RandomResizedCrop`
 - `RandomHorizontalFlip`
 - `TrivialAugmentWide`
 
-This produced significantly better robustness than simple resizing alone.
+These augmentations significantly improved robustness compared to simple resizing alone.
 
 ---
 
 ## 2. Model Benchmark
 
-Several transfer learning architectures were evaluated.
+Several pretrained CNN architectures were evaluated using identical training pipelines.
 
-| Model | Validation Accuracy | Notes |
-|--------|--------------------:|------|
-| ResNet18 | **94.23%** | Strong baseline with fast convergence |
-| EfficientNet-B0 | **93.76%** | Lightweight and parameter-efficient |
-| ConvNeXt-Tiny | **94.90%** | Best overall performance |
+| Model | Validation Accuracy | Status |
+|--------|--------------------:|--------|
+| ResNet18 | **94.23%** | Baseline |
+| EfficientNet-B0 | **93.76%** | Lightweight Alternative |
+| ConvNeXt-Tiny | **94.90%** | Excellent Performance |
+| **ConvNeXt-Base** | **95.40%** | **Final Production Model** |
 
-### ConvNeXt-Base
-
-Training of ConvNeXt-Base was interrupted due to connectivity limitations during experimentation.
-
-To ensure reliable checkpointing and reproducible training, the project transitioned to **ConvNeXt-Tiny**, which achieved the best validation accuracy while maintaining reasonable training time.
+ConvNeXt-Base consistently achieved the highest validation accuracy while maintaining strong generalization.
 
 ---
 
 ## 3. Training Improvements
 
-Several production-oriented improvements were added:
+The training pipeline incorporates several production-oriented optimizations.
 
-- Transfer learning
-- Mixed Precision (AMP)
+### Training Features
+
+- Transfer Learning
+- Mixed Precision Training (AMP)
 - OneCycle Learning Rate Scheduler
 - Early Stopping
-- Automatic checkpoint saving
-- GPU acceleration when available
+- Automatic Checkpoint Saving
+- GPU Acceleration (CUDA)
+- Best-model restoration after training
 
-The training pipeline automatically restores the best checkpoint after completion.
+The scheduler dynamically adjusts the learning rate throughout training, while Early Stopping prevents overfitting by restoring the optimal checkpoint.
 
 ---
 
-## 4. Production Deployment
+# 🏗 Technical Architecture
 
-The trained model is deployed through a lightweight inference stack.
+## Backend (`app.py`)
 
-### Backend
+The backend is implemented using **Flask** and provides a lightweight inference server.
 
-- Flask
-- Torch
-- Pillow
+### Features
 
-Features:
-
+- Dynamic `state_dict` loading
+- Architecture compatibility across environments
 - Automatic checkpoint loading
-- Dynamic architecture loading
-- Image preprocessing
-- Probability prediction
+- Robust image preprocessing
 - JSON API responses
+- Multiple upload key support (`file`, `image`)
 
-### Frontend
+### Image Processing Pipeline
 
-Built using:
+Uploaded images automatically undergo:
 
-- HTML
+- RGBA → RGB conversion
+- Resize (short side = 256 pixels)
+- Center Crop (224×224)
+- ImageNet normalization
+- Tensor conversion
+
+Supported image formats:
+
+- JPG
+- JPEG
+- PNG
+- WEBP
+
+---
+
+## Frontend (`index.html`)
+
+The frontend is built with:
+
+- HTML5
 - Tailwind CSS
 - JavaScript
 
-Features:
+### Features
 
-- Drag-and-drop image upload
-- Responsive UI
-- Top prediction
-- Confidence scores
-- Supports:
-
-  - JPG
-  - JPEG
-  - PNG
-  - WEBP
+- Drag-and-drop upload
+- Responsive interface
+- Real-time predictions
+- Confidence percentages
+- Animated probability bars
+- Mobile-friendly layout
 
 ---
 
@@ -135,11 +164,12 @@ WE_CV_Day_1/
 │
 ├── app.py
 ├── index.html
-├── convnext_tiny_intel.pth
 ├── notebook.ipynb
+├── convnext_base_intel.pth
 ├── static/
 ├── uploads/
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
 ---
@@ -149,11 +179,6 @@ WE_CV_Day_1/
 ## Requirements
 
 - Python 3.12+
-- PyTorch
-- TorchVision
-- Flask
-- Flask-CORS
-- Pillow
 
 Install dependencies:
 
@@ -163,7 +188,7 @@ pip install torch torchvision flask flask-cors pillow
 
 ---
 
-## Clone Repository
+## Clone the Repository
 
 ```bash
 git clone https://github.com/AhmedH32/WE_CV_Day_1.git
@@ -172,15 +197,17 @@ cd WE_CV_Day_1
 
 ---
 
-## Model Checkpoint
+## Model Weights
 
 Place the trained checkpoint in the project root:
 
 ```text
-convnext_tiny_intel.pth
+convnext_base_intel.pth
 ```
 
-During training, checkpoints are automatically saved to avoid losing progress.
+> **Note:** The model weights are excluded from Git due to GitHub file size limitations. Download or copy the checkpoint manually before running the application.
+
+During training, checkpoints are automatically saved and the best-performing model is restored after training completes.
 
 ---
 
@@ -196,7 +223,7 @@ The server will start locally.
 
 ## Open the Frontend
 
-Simply open
+Open:
 
 ```text
 index.html
@@ -208,46 +235,63 @@ Upload or drag-and-drop an image to receive:
 
 - Predicted class
 - Confidence score
-- Ranked probabilities
+- Probability distribution across all classes
 
 ---
 
-# 📈 Results
+# 📈 Benchmark Results
 
-| Model | Validation Accuracy |
-|--------|--------------------:|
+| Architecture | Validation Accuracy |
+|--------------|--------------------:|
 | ResNet18 | **94.23%** |
 | EfficientNet-B0 | **93.76%** |
 | ConvNeXt-Tiny | **94.90%** |
+| **ConvNeXt-Base** | **95.40%** |
 
-ConvNeXt-Tiny provided the best trade-off between accuracy, convergence speed, and deployment efficiency.
+ConvNeXt-Base demonstrated the best balance of feature extraction capability and classification accuracy, making it the final deployment model.
 
 ---
 
 # 💻 Technologies Used
 
-- Python
+### Deep Learning
+
 - PyTorch
 - TorchVision
+
+### Backend
+
 - Flask
-- HTML
+- Flask-CORS
+- Pillow
+
+### Frontend
+
+- HTML5
 - Tailwind CSS
 - JavaScript
-- Pillow
+
+### Training Techniques
+
+- Transfer Learning
+- Mixed Precision (AMP)
+- OneCycleLR
+- Early Stopping
+- TrivialAugmentWide
 
 ---
 
 # 🔮 Future Improvements
 
-- MobileNetV3 benchmarking
-- Vision Transformer (ViT)
-- ONNX export
-- TensorRT optimization
-- Docker deployment
-- Cloud deployment
-- Batch inference
-- Grad-CAM visualization
-- Model quantization
+- Vision Transformers (ViT)
+- ConvNeXt V2
+- ONNX Export
+- TensorRT Optimization
+- Docker Deployment
+- Cloud Deployment (Azure/AWS)
+- Batch Inference API
+- Grad-CAM Explainability
+- Model Quantization
 
 ---
 
@@ -255,9 +299,9 @@ ConvNeXt-Tiny provided the best trade-off between accuracy, convergence speed, a
 
 **Ahmed Hassan**
 
-GitHub:
+Computer Engineering Student
 
-https://github.com/AhmedH32
+GitHub: https://github.com/AhmedH32
 
 ---
 
