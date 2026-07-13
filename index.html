@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intel Image Classification | Inference</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Urbanist', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151f32',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #020617;
+            background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.1), transparent 70%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+
+        .upload-zone {
+            transition: all 0.2s ease;
+        }
+        
+        .upload-zone.dragover {
+            border-color: #38bdf8;
+            background-color: rgba(56, 189, 248, 0.05);
+        }
+
+        /* Custom scrollbar for results */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-6 md:p-12">
+
+    <!-- Header -->
+    <!-- Inside <header> -->
+<header class="text-center mb-10">
+    <h1 class="text-4xl md:text-5xl font-bold mb-3">Image <span class="text-sky-400">Classification</span></h1>
+    <p class="text-slate-400 text-lg">ConvNeXt-Base Inference (6 Classes)</p>
+</header>
+
+    <!-- Main App Container -->
+    <main class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Left Column: Upload & Preview -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col h-[500px]">
+            <h2 class="text-xl font-semibold mb-4 text-slate-200 border-b border-slate-800 pb-3">Input Image</h2>
+            
+            <div id="upload-container" class="flex-grow flex flex-col relative">
+                <!-- Drop Zone -->
+                <div id="drop-zone" class="upload-zone absolute inset-0 border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-sky-500/50 hover:bg-slate-800/50">
+                    <i class="fa-solid fa-cloud-arrow-up text-5xl text-slate-500 mb-4"></i>
+                    <p class="text-slate-300 font-medium mb-1">Drag and drop your image here</p>
+                    <p class="text-sm text-slate-500 mb-4">or click to browse files</p>
+                    <button class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2 rounded-lg font-medium transition-colors text-sm">
+                        Browse Files
+                    </button>
+                    <input type="file" id="file-input" class="hidden" accept="image/*">
+                </div>
+
+                <!-- Image Preview (Hidden by default) -->
+                <div id="preview-container" class="hidden w-full h-full flex flex-col">
+                    <div class="relative flex-grow bg-slate-950 rounded-xl overflow-hidden mb-4 border border-slate-800">
+                        <img id="image-preview" src="" alt="Preview" class="w-full h-full object-contain">
+                        <button id="clear-btn" class="absolute top-3 right-3 bg-slate-900/80 hover:bg-red-500/90 text-white w-8 h-8 rounded-full flex items-center justify-center backdrop-blur transition-colors" title="Clear image">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <button id="predict-btn" class="w-full bg-sky-500 hover:bg-sky-400 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-sky-500/20 transition-all active:scale-[0.98] flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Run Prediction
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Results -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col h-[500px]">
+            <h2 class="text-xl font-semibold mb-4 text-slate-200 border-b border-slate-800 pb-3">Prediction Results</h2>
+            
+            <div id="results-empty" class="flex-grow flex flex-col items-center justify-center text-slate-500">
+                <i class="fa-solid fa-chart-simple text-5xl mb-4 opacity-50"></i>
+                <p>Upload an image and run prediction to see results.</p>
+            </div>
+
+            <!-- Loading State -->
+            <div id="results-loading" class="hidden flex-grow flex flex-col items-center justify-center text-sky-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-4xl mb-4"></i>
+                <p class="font-medium animate-pulse">Analyzing image...</p>
+            </div>
+
+            <!-- Results Data -->
+            <div id="results-data" class="hidden flex-grow flex flex-col">
+                <div class="bg-slate-800/50 border border-sky-500/30 rounded-xl p-4 mb-6 text-center">
+                    <p class="text-sm text-slate-400 mb-1">Top Prediction</p>
+                    <h3 id="top-class" class="text-3xl font-bold text-sky-400 capitalize">--</h3>
+                    <p id="top-confidence" class="text-lg font-medium text-slate-300 mt-1">--%</p>
+                </div>
+
+                <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">All Classes</h4>
+                <div id="bars-container" class="flex flex-col gap-3 overflow-y-auto pr-2">
+                    <!-- Progress bars will be injected here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const previewContainer = document.getElementById('preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const clearBtn = document.getElementById('clear-btn');
+        const predictBtn = document.getElementById('predict-btn');
+        
+        const resultsEmpty = document.getElementById('results-empty');
+        const resultsLoading = document.getElementById('results-loading');
+        const resultsData = document.getElementById('results-data');
+        const barsContainer = document.getElementById('bars-container');
+        const topClassEl = document.getElementById('top-class');
+        const topConfidenceEl = document.getElementById('top-confidence');
+
+        const classes = ['buildings', 'forest', 'glacier', 'mountain', 'sea', 'street'];
+        let selectedFile = null;
+
+        // --- Upload Handling ---
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            imagePreview.src = '';
+            dropZone.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            resetResults();
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload a valid image file (PNG, JPG, JPEG, WEBP, etc.).');
+                return;
+            }
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                dropZone.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+                resetResults();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetResults() {
+            resultsEmpty.classList.remove('hidden');
+            resultsLoading.classList.add('hidden');
+            resultsData.classList.add('hidden');
+            barsContainer.innerHTML = '';
+        }
+
+        // --- Real API Integration ---
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // Show loading
+            resultsEmpty.classList.add('hidden');
+            resultsData.classList.add('hidden');
+            resultsLoading.classList.remove('hidden');
+            predictBtn.disabled = true;
+            predictBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            try {
+                const formData = new FormData();
+                // Send as 'file' which matches our flexible backend resolver
+                formData.append('file', selectedFile);
+                
+                // Connecting to local Python Flask API running on port 5000
+                const response = await fetch('http://localhost:5000/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || `HTTP error! status: ${response.status}`);
+                }
+                
+                const probabilities = await response.json(); 
+                renderResults(probabilities);
+                
+            } catch (error) {
+                console.error("Prediction failed:", error);
+                alert("Failed to get prediction from backend: " + error.message);
+                resetResults();
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        function renderResults(probs) {
+            // Map to objects and sort
+            const results = classes.map((className, index) => ({
+                name: className,
+                prob: probs[index]
+            })).sort((a, b) => b.prob - a.prob);
+
+            // Update Top Class
+            topClassEl.textContent = results[0].name;
+            topConfidenceEl.textContent = (results[0].prob * 100).toFixed(2) + '%';
+
+            // Generate Bars
+            barsContainer.innerHTML = '';
+            results.forEach((res, idx) => {
+                const percentage = (res.prob * 100).toFixed(1);
+                const isTop = idx === 0;
+                
+                const barHtml = `
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-sm">
+                            <span class="${isTop ? 'text-sky-400 font-semibold' : 'text-slate-300'} capitalize">${res.name}</span>
+                            <span class="${isTop ? 'text-sky-400' : 'text-slate-400'}">${percentage}%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div class="bg-gradient-to-r ${isTop ? 'from-sky-500 to-blue-400' : 'from-slate-500 to-slate-400'} h-2.5 rounded-full transition-all duration-1000 ease-out" style="width: 0%" data-target="${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+                barsContainer.insertAdjacentHTML('beforeend', barHtml);
+            });
+
+            // Switch views
+            resultsLoading.classList.add('hidden');
+            resultsData.classList.remove('hidden');
+
+            // Animate bars after a tiny delay for DOM to register
+            setTimeout(() => {
+                const fills = barsContainer.querySelectorAll('.bg-gradient-to-r');
+                fills.forEach(fill => {
+                    fill.style.width = fill.getAttribute('data-target');
+                });
+            }, 50);
+        }
+    </script>
+</body>
+</html>
